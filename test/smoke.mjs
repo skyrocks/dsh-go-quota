@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { collectKeyRefs } from "../config.js";
 import { TYPERT } from "../typert.host.js";
-import { hasAnyWindow, normalizeUsage, pickWindow } from "../normalize.js";
+import { classifyForbidden, hasAnyWindow, normalizeUsage, pickWindow } from "../normalize.js";
 
 let passed = 0;
 function test(name, fn) {
@@ -126,6 +126,20 @@ test("包名在 package.json / Typert / client / cordis.patch.yml 中一致", ()
   assert.ok(client.includes(`package: "${pkg.name}"`), "Remote package must equal package name");
   const patch = readFileSync(new URL("../cordis.patch.yml", import.meta.url), "utf8");
   assert.ok(patch.includes(`name: "${pkg.name}"`), "bundle patch row must name the package");
+});
+
+test("403 分类：Cloudflare 拦截与真正无订阅区分", () => {
+  assert.equal(classifyForbidden("<html><title>Just a moment...</title></html>"), "http-403");
+  assert.equal(classifyForbidden('{"error":{"type":"no_subscription"}}'), "no-subscription");
+  assert.equal(classifyForbidden("subscription required"), "no-subscription");
+  assert.equal(classifyForbidden(""), "http-403");
+});
+
+test("Host 请求带 User-Agent，且版本号与 package.json 一致", () => {
+  const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+  const host = readFileSync(new URL("../index.js", import.meta.url), "utf8");
+  assert.match(host, /"User-Agent": USER_AGENT/);
+  assert.ok(host.includes(`dsh-go-quota/${pkg.version}`), "UA version must match package.json");
 });
 
 console.log(`\n${passed} passed`);

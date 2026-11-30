@@ -379,6 +379,7 @@ window.__ModuleLoader__.load({
       }
       if (error === "unauthorized") return "API Key 已失效（401）";
       if (error === "no-subscription") return "当前账户没有 GO 订阅（403）";
+      if (error === "http-403") return "接口返回 403（可能是 Cloudflare 拦截）";
       if (error === "network") return "网络请求失败";
       if (error === "bad-json") return "接口返回无法解析";
       if (error === "empty") return "接口未返回额度数据";

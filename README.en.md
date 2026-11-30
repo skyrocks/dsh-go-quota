@@ -63,7 +63,7 @@ Use the same “Add plugin” dialog with a different value:
 | Source | Paste | When |
 | --- | --- | --- |
 | GitHub | `github:skyrocks/dsh-go-quota` | Normal installs, tracks the default branch |
-| tarball | absolute path to `skyrocks-dsh-go-quota-0.1.9.tgz` | Pinned versions, sharing |
+| tarball | absolute path to `skyrocks-dsh-go-quota-0.1.11.tgz` | Pinned versions, sharing |
 | local directory | absolute path to the checkout | Development (`link:` symlink) |
 
 On Windows, use `file:C:\path\to\dsh-go-quota` for directory installs to avoid
@@ -73,7 +73,7 @@ pnpm's `link:` drive-letter issue. Relative paths and `~` are rejected.
 
 ```sh
 dsh plugin --profile desktop add github:skyrocks/dsh-go-quota
-dsh plugin --profile desktop add /absolute/path/to/skyrocks-dsh-go-quota-0.1.9.tgz
+dsh plugin --profile desktop add /absolute/path/to/skyrocks-dsh-go-quota-0.1.11.tgz
 dsh plugin --profile desktop add /absolute/path/to/dsh-go-quota
 ```
 
@@ -122,8 +122,7 @@ Key resolution, in order:
 Each reference is resolved through `ctx.credentials.resolve()`. The result contains only
 percentages and the credential **reference name** — never the key itself.
 
-Error codes: `no-config`, `no-key`, `unauthorized` (401), `no-subscription` (403),
-`network`, `bad-json`, `empty`, `http-<code>`.
+Error codes: `no-config`, `no-key`, `unauthorized` (401), `no-subscription` (403 with a subscription-related body), `http-403` (other 403s), `network`, `bad-json`, `empty`, `http-<code>`.
 
 ## Display rules
 
@@ -135,7 +134,7 @@ Error codes: `no-config`, `no-key`, `unauthorized` (401), `no-subscription` (403
 
 ## Compatibility
 
-- Tested with DSH 0.2.1-rc.2 on macOS.
+- Tested with DSH 0.2.1-rc.2 and 0.2.2-rc.5 on macOS (plugin loading and dock rendering).
 - DSH 0.1.x is not supported; 0.3.x is rejected by `engines.dsh` (override at your own risk).
 - macOS tested; Windows instructions provided; Linux expected to work.
 
@@ -143,10 +142,11 @@ Error codes: `no-config`, `no-key`, `unauthorized` (401), `no-subscription` (403
 
 | Symptom | Fix |
 | --- | --- |
-| Not visible | Fully restart DSH; check that `dsh-go-quota` is in the profile's `dsh.profile.bundles` |
+| Not visible | Fully restart DSH; check that `@skyrocks/dsh-go-quota` is in the profile's `dsh.profile.bundles` |
 | “未配置” / not configured | Configure the GO provider in Settings → Models, or the `llm-pi-ai` entry |
 | 401 | The API key is invalid |
-| 403 | The account has no GO subscription |
+| 403 / no subscription | The body says the account has no GO subscription |
+| 403 / interface error | Blocked by Cloudflare or a gateway (for example, a missing User-Agent) |
 | Network error | Check proxy/firewall, or override `baseUrl` |
 | Empty bars in the tooltip | Upgrade to 0.1.4+ |
 | Windows install fails | Use the tarball or `file:C:\...` |

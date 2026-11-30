@@ -74,7 +74,7 @@
 | 来源 | 粘贴内容 | 适用场景 |
 | --- | --- | --- |
 | GitHub | `github:skyrocks/dsh-go-quota` | 日常安装，跟随默认分支 |
-| tarball | `/Users/you/Downloads/skyrocks-dsh-go-quota-0.1.9.tgz`（绝对路径） | 固定版本、分发给别人 |
+| tarball | `/Users/you/Downloads/skyrocks-dsh-go-quota-0.1.11.tgz`（绝对路径） | 固定版本、分发给别人 |
 | 本地目录 | 目录的**绝对路径**，如 `/Users/you/dsh-go-quota` | 开发调试（`link:` 符号链接） |
 
 Windows 的目录安装请写成 `file:C:\Users\you\dsh-go-quota`，避免 pnpm `link:` 的盘符问题。
@@ -89,7 +89,7 @@ Windows 的目录安装请写成 `file:C:\Users\you\dsh-go-quota`，避免 pnpm 
 dsh plugin --profile desktop add github:skyrocks/dsh-go-quota
 
 # tarball
-dsh plugin --profile desktop add /absolute/path/to/skyrocks-dsh-go-quota-0.1.9.tgz
+dsh plugin --profile desktop add /absolute/path/to/skyrocks-dsh-go-quota-0.1.11.tgz
 
 # 本地目录（开发）
 dsh plugin --profile desktop add /absolute/path/to/dsh-go-quota
@@ -103,7 +103,7 @@ dsh plugin --profile desktop add /absolute/path/to/dsh-go-quota
 插件本身跨平台：纯 ESM + 浏览器 bundle，没有 `process.platform` 分支、没有原生模块，
 `fetch` / `AbortSignal.timeout` 由 Node 自带。
 
-- 推荐用 **tarball**，弹窗粘贴 `C:\Users\you\Downloads\skyrocks-dsh-go-quota-0.1.9.tgz`。
+- 推荐用 **tarball**，弹窗粘贴 `C:\Users\you\Downloads\skyrocks-dsh-go-quota-0.1.11.tgz`。
 - 目录安装请用 `file:C:\...`；pnpm 的 `link:` 目录依赖在 Windows 上有盘符问题。
 - 路径必须是绝对路径。
 - 装完同样要完全退出并重启 DSH。
@@ -178,10 +178,11 @@ dsh plugin --profile desktop add /absolute/path/to/dsh-go-quota
 | `no-config` | DSH 配置里找不到 `opencode-go` 的 `apiKeyEnv` |
 | `no-key` | 找到了引用，但 `ctx.credentials` 里没有值 |
 | `unauthorized` | 401，Key 失效 |
-| `no-subscription` | 403，账户没有 GO 订阅 |
+| `no-subscription` | 403，且响应体明确表示没有 GO 订阅 |
+| `http-403` | 其它 403（Cloudflare / 网关拦截，例如缺 User-Agent） |
 | `network` | 网络失败（已重试一次） |
 | `bad-json` / `empty` | 响应无法解析或没有额度数据 |
-| `http-<code>` | 其它非 2xx |
+| `http-<code>` | 其它非 2xx（403 见上） |
 
 ---
 
@@ -206,7 +207,7 @@ dsh plugin --profile desktop add /absolute/path/to/dsh-go-quota
 
 ## 兼容性
 
-- **已验证**：DSH 0.2.1-rc.2（macOS 桌面版）。
+- **已验证**：DSH 0.2.1-rc.2、0.2.2-rc.5（macOS 桌面版，插件加载与 dock 渲染）。
 - **0.2.1 契约**：Typert strict codec 使用 `{ mode, typeSymbol, create() }`；客户端 bundle 使用
   `window.__ModuleLoader__.load({ id, factory })`；槽位为 `conversation.composer.dock`。
 - **不支持 0.1.x**：0.1.x 的 codec 与客户端注入契约不同，装上也跑不起来。
@@ -219,11 +220,12 @@ dsh plugin --profile desktop add /absolute/path/to/dsh-go-quota
 
 | 现象 | 可能原因 | 处理 |
 | --- | --- | --- |
-| 插件列表里没有 / 输入框下不显示 | 没重启，或 bundle 未登记 | 完全退出重启；检查 profile 的 `dsh.profile.bundles` 是否包含 `dsh-go-quota` |
+| 插件列表里没有 / 输入框下不显示 | 没重启，或 bundle 未登记 | 完全退出重启；检查 profile 的 `dsh.profile.bundles` 是否包含 `@skyrocks/dsh-go-quota` |
 | 显示「GO 未配置」 | 配置里找不到 `opencode-go` 的 `apiKeyEnv` | 在「设置 → 模型」确认 GO provider 已配置；或检查 `llm-pi-ai` 配置 |
 | 显示「GO 未配置（REF）」 | 引用存在但凭据没有值 | 在 DSH 凭据里补上该变量 |
 | 显示「401」 | Key 失效 | 更新 Key |
-| 显示「403」 | 账户没有 GO 订阅 | 确认订阅状态 |
+| 显示「403 / 无订阅」 | 响应体明确表示没有 GO 订阅 | 确认订阅状态 |
+| 显示「接口返回 403」 | 请求被 Cloudflare / 网关拦截（例如缺少 User-Agent） | 0.1.11+ 已显式带 UA；仍出现请检查代理 / 网络 |
 | 显示「不可用 / 网络请求失败」 | 代理、防火墙或接口地址变化 | 检查网络；必要时改 `baseUrl` |
 | 显示「接口未返回额度数据」 | 接口字段变化 | 带脱敏响应开 issue |
 | 非 GO 模型也显示 | 拿不到 `modelDirectories` | 属于兜底行为；可反馈 |
@@ -235,7 +237,7 @@ dsh plugin --profile desktop add /absolute/path/to/dsh-go-quota
 ## 开发
 
 ```sh
-node test/smoke.mjs     # 8 项纯逻辑 / 契约 / CSS 回归
+node test/smoke.mjs     # 11 项纯逻辑 / 契约 / CSS 回归
 node --check client.js  # 浏览器 bundle 语法
 pnpm pack               # 产出 tarball
 ```

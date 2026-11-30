@@ -63,3 +63,16 @@ export function hasAnyWindow(account) {
   if (!account || typeof account !== "object") return false;
   return WINDOW_KEYS.some((key) => account[key] !== null && account[key] !== undefined);
 }
+
+/**
+ * 区分真正的“无订阅”403 与 Cloudflare / 网关拦截的 403。
+ * 只有响应体明确提到订阅时才归类为 no-subscription。
+ * @param {unknown} bodyText 403 响应体文本
+ * @returns {"no-subscription"|"http-403"}
+ */
+export function classifyForbidden(bodyText) {
+  const text = typeof bodyText === "string" ? bodyText : "";
+  return /no[-\s_]?subscription|not[-\s_]?subscribed|subscription[-\s_]?required/i.test(text)
+    ? "no-subscription"
+    : "http-403";
+}

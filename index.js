@@ -10,11 +10,13 @@ import z from "@deepseek-ai/schemastery";
 import { TypertRemoteService } from "@deepseek-ai/dsh-typert-protocol";
 import { credentialRef } from "@deepseek-ai/dsh-credentials";
 import { collectKeyRefs } from "./config.js";
-import { hasAnyWindow, normalizeUsage } from "./normalize.js";
+import { classifyForbidden, hasAnyWindow, normalizeUsage } from "./normalize.js";
 
 const DEFAULT_BASE_URL = "https://opencode.ai/zen/go/v1/usage";
 const DEFAULT_TIMEOUT_MS = 15000;
 const DEFAULT_CACHE_MS = 45000;
+// Cloudflare 会拒绝没有 User-Agent 的请求（实测 403），这里显式带上。
+const USER_AGENT = "dsh-go-quota/0.1.11 (+https://github.com/skyrocks/dsh-go-quota)";
 
 export const Config = z.object({
   baseUrl: z.string().default(DEFAULT_BASE_URL),
@@ -73,6 +75,7 @@ async function requestUsage(key, config) {
         headers: {
           Authorization: `Bearer ${key}`,
           Accept: "application/json",
+          "User-Agent": USER_AGENT,
         },
         signal: AbortSignal.timeout(timeoutMs),
       });
@@ -81,7 +84,10 @@ async function requestUsage(key, config) {
       continue;
     }
     if (response.status === 401) return { account: null, error: "unauthorized" };
-    if (response.status === 403) return { account: null, error: "no-subscription" };
+    if (response.status === 403) {
+      const text = await response.text().catch(() => "");
+      return { account: null, error: classifyForbidden(text) };
+    }
     if (!response.ok) return { account: null, error: `http-${response.status}` };
     let body;
     try {
